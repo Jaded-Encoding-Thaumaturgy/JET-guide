@@ -5,6 +5,11 @@
     "aliases": []
   },
   {
+    "version": "renovate-mike-digest",
+    "title": "renovate-mike-digest",
+    "aliases": []
+  },
+  {
     "version": "renovate-lock-file-maintenance",
     "title": "renovate-lock-file-maintenance",
     "aliases": []
