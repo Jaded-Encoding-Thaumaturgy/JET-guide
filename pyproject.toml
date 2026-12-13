@@ -14,7 +14,7 @@ dev = [
 ]
 
 [tool.uv.sources]
-mike = { git = "https://github.com/squidfunk/mike.git", rev = "2.2.0+zensical-0.1.0" }
+mike = { git = "https://github.com/squidfunk/mike.git", rev = "e9dd7df82f877eaadc2ee07047da36c45f6772ea" }
 
 [tool.uv]
 package = false
