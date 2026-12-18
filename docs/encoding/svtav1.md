@@ -36,7 +36,7 @@ For a more complete look at these parameters,
 see the [SVT-AV1 documentation](https://gitlab.com/AOMediaCodec/SVT-AV1/-/blob/master/Docs/Parameters.md).
 
 Parts of this guide have been written based off the work done in
-the "Deep Dive" [blog post](https://wiki.x266.mov/blog) series on the codec wiki.
+the "Deep Dive" [blog post](https://codecs.wiki/blog) series on the codec wiki.
 Look them up if you like benchmarks, tables and graphs!
 
 !!! warning
@@ -62,7 +62,7 @@ Let's begin with the encoder situation.
 AV1 has three publicly-available software encoders:
 *aomenc*, *SVT-AV1* and *rav1e*.
 The former is the reference encoder, is very slow,
-and doesn't hold the efficiency crown nowadays.
+and lacks major convenient features.
 The latter is coded in rust and had an interesting
 psychovisual design from the ground up, however 
 development stopped years ago after funding was cut.
@@ -78,33 +78,33 @@ by members of the community, was introduced. Many features
 that either brought QoL improvements, increased efficiency
 or visual quality were upstreamed to mainline SVT-AV1,
 until development of the fork stopped in early 2025.
-Two new forks emerged from its remnants, [*SVT-AV1-PSYEX*](https://github.com/BlueSwordM/svt-av1-psyex/)
-and [*SVT-AV1-HDR*](https://github.com/juliobbv-p/svt-av1-hdr), the former with the goal of being the
-direct continuation of the *-PSY* project, and the latter
-concentrating on improving perceptual fidelity on specific
-grainy and HDR scenarios.
+Two forks emerged from its remnants, but as we speak
+(late 2026), only [*SVT-AV1-HDR*](https://github.com/juliobbv-p/svt-av1-hdr) remain.
+The -HDR fork concentrates on improving perceptual
+fidelity on specific grainy and HDR scenarios. We will
+discuss two other, very relevant forks later.
 
-This situation isn't ideal, as it tends to split the userbase.
-Fortunately, most development efforts have been merged into 
-mainline SVT-AV1, so for simplicity, the recommendations in
-this guide will focus on the main encoder. Readers are
-encouraged to research and experiment with SVT-AV1 forks if
-they wish to explore further.
+Such forking situation isn't ideal, as it tends to split the
+userbase. Fortunately, most development efforts have been merged
+into mainline SVT-AV1, so for simplicity, the recommendations in
+this guide will focus on the main encoder. Readers are encouraged
+to research and experiment with SVT-AV1 forks if they wish to
+explore further.
 
 SVT-AV1 can be found in most popular encoding software nowadays.
 
 ??? question "Where do I find standalone SVT-AV1 binaries?"
      It is possible to get official builds from the SVT-AV1 repository directly
-     by going in the *Pipeline/Tags* tab ([direct link](https://gitlab.com/AOMediaCodec/SVT-AV1/-/pipelines?scope=tags)),
-     clicking on the download button in the appropriate row for the latest version,
-     and selecting the *"[Release]"* build that matches your Operating System.
+     by going in the *Actions/Basic CI Workflow* tab ([direct link](https://github.com/AOMediaCodec/SVT-AV1/actions?query=workflow%3A%22Basic+CI+Workflow%22+branch%3Amain)),
+     clicking on a recent commit latest version, selecting your platform on the left,
+     open the *Upload release artifacts* row and lastly clicking on the 
+     *Artifact download URL*.
 
      However, these builds lack any sort of compile optimizations to ensure broad
      compatibility with most systems.
 
-     Therefore, you can alternatively get unofficial Windows binaries from this [repository](https://github.com/Patman86/SVT-AV1-Mod-by-Patman/releases),
-     including *SVT-AV1-PSYEX* and *SVT-AV1-HDR* ones. Prefer Clang binaries,
-     then GCC and lastly MSVC.
+     Therefore, you can alternatively get unofficial Windows binaries from this [repository](https://github.com/Akatmks/SVT-AV1-Builds/releases?q=Mainline+SVT-AV1&expanded=true).
+     Follow the instructions there.
 
      Compiling SVT-AV1 is fairly easy on any platform thanks to the built-in
      build.bat / build.sh helper script. For instance, this command on a 
@@ -124,26 +124,24 @@ you'll usually always set, and rarely touch again.
 
 ### Preset
 
-**Use `--preset 2` or `4`.**
+**Use `--preset 2-4`.**
 
 Unlike x26x encoders, SVT-AV1 presets set
 internal parameters that are not accessible
 to the user. Therefore, there is no real concern
 of overriding anything crucial by setting them.
 
-??? question "How do I choose one over the other? Why not use `--preset 3`?"
+??? question "How do I choose my preset?"
      `--preset 2` is the slowest preset that showcase good efficiency 
      improvements for little speed losses. Going lower is considered
-     entering placebo territory, plus there are concerns of blurrier
-     visuals at slower presets.
-     `--preset 4` is noticeably faster and has been reported
-     to give higher fidelity results compared to `2`. It is usually
-     considered a better efficiency-to-speed trade-off.
+     entering placebo territory.
+     `--preset 4` is noticeably faster and still very competent. It
+     is usually considered a better efficiency-to-speed trade-off.
      The best course of action is to try both on your usual content,
      ideally on small test samples, and determine which one you prefer.
+     `--preset 3` is the middle ground option. Choose it if you can't bear
+     the performance of `2` or desire more fidelity than `4`.
 
-     `--preset 3` falls into an awkward middle ground between `2` and `4`,
-     offering little compelling reason to choose it over either alternative.
      By the way, presets `5` and above are more suited for realtime usecases
      and are therefore not considered here.
 
@@ -165,13 +163,11 @@ artifacting. It is up to the user to determine if the trade-offs are
 worth it, however for the purpose of this guide and the recommended
 AV1 usecase, **staying on the default `1` is preferable.**
 
-??? info "`--tune 3`"
-     A *SVT-AV1-PSY(EX)*-exclusive `--tune 3`, with psychovisual intents,
-     builds on `2` (the former efficiency champion)
-     while borrowing features from `0`.
-
-     Not to be confused with *SVT-AV1-HDR*'s `--tune 3`
-     which is effectively a `tune grain` equivalent.
+??? info "`--tune 3-6`"
+     `--tune 3` (IQ, for Image Quality) is an AVIF tune.
+     `--tune 4` (MS-SSIM) builds on `3` and is not advised.
+     `--tune 5` (VMAF) sharpens the picture and is not advised.
+     `--tune 6` (grain) is an *SVT-AV1-HDR*'s tune.
      It disables certain features like CDEF, restoration,
      temporal filtering and sets aggressive psy-rd strengths.
      It is most effective on noisy live-action content.
@@ -213,7 +209,7 @@ Therefore, it is **recommended to leave it on.**
 
 ??? info "Specific SVT-AV1-HDR usage"
 
-     The *SVT-AV1-HDR* fork disables CDEF in *tune 3* to hopefully increase
+     The *SVT-AV1-HDR* fork disables CDEF in *tune 6* to hopefully increase
      grain retention consistency across the whole picture, but it is effectively
      a bruteforcing method and cannot be generalized to a more general usecase.
 
@@ -228,7 +224,7 @@ so it **can safely be left on** at all times.
 
 ??? info "Specific SVT-AV1-HDR usage"
 
-     The *SVT-AV1-HDR* fork disables restoration in *tune 3* to hopefully increase
+     The *SVT-AV1-HDR* fork disables restoration in *tune 6* to hopefully increase
      grain retention consistency across the whole picture, but it is effectively
      a bruteforcing method and cannot be generalized to a more general usecase.
 
@@ -248,14 +244,23 @@ It is recommended to **leave `--enable-tf` on** for the efficiency benefits
 it provides, but to **reduce `--tf-strength`** from its default `3` **to `1`**,
 or below, to completely eliminate the tf blocking issue.
 
-??? info "Specific SVT-AV1-PSY forks usage"
+A recent parameter addition is `--enable-kf-tf` which allows separate control
+of temporal filtering on keyframes. The user can choose to concurrently 
+fix the blocking issue (by setting it to `0`) and use a stronger 
+tf strength on all other frames. 
 
-     The *SVT-AV1-PSY(EX)* and *-HDR* forks include an additional
-     `--kf-tf-strength` which decouples tf strength on
-     keyframes, and allows the user to concurrently 
-     fix the blocking issue and use a stronger 
-     tf strength on all other frames
-     if one wishes so. 
+### QP Scale Compress Strength
+
+This feature, ported from SVT-AV1-PSY compresses QP values across
+all temporal layers, resulting in less quality variations across frames 
+in a mini-gop.
+
+A `--qp-scale-compress-strength` value of `1` and above increases video 
+quality temporal consistency. You can never go wrong with `1`, it is
+universally good. Higher can sometimes be better.
+
+QP scale compress strength closest equivalent in x26x encoders is a 
+combination of the ipratio & pbratio settings.
 
 ### Tiles
 
@@ -359,6 +364,12 @@ this issue to some extent in AV1 encodes by using a photon noise ISO of
 400 or higher, or a film-grain strength of 4 or higher. Lower values 
 don't consistently resolve these dithering problems.
 
+Recently, the [FGSEditor](https://github.com/PingWer/FGSEditor) GUI tool has debuted, and allows alteration of a
+grain table characteristics through an intuitive interface. It is recommended
+to play around manually with this software to get better regraining results.
+Its [wiki](https://github.com/PingWer/FGSEditor/wiki) also contains interesting
+information about film-grain worth knowing.
+
 ### Quantisation Matrices
 
 QMs control the relative quantization of lower frequencies
@@ -377,15 +388,14 @@ between set *min* and *max* QMs based on the frame *qindex* (qp).
 especially when paired with a lower `--qm-min` than
 the default `8`, so feel free to experiment with this. 
 
-??? info "Specific SVT-AV1-PSY forks usage"
-     The *SVT-AV1-PSY(EX)* and *-HDR* forks include additional
-     `--chroma-qm-min` & `--chroma-qm-max` parameters
-     which decouple QMs for luma and chroma, allowing
-     more control over quantization, as the chroma subsampling
-     tends to make the default chroma QMs too aggressive.
+Recent parameters addition are separate control for the 
+*min* and *max* on the chroma planes through `--chroma-qm-min`
+& `--chroma-qm-max`. These parameters effectively decouple QMs
+for luma and chroma, allowing more control over quantization,
+as the chroma subsampling tends to make the default chroma QMs too aggressive.
 
-     It is thus recommended to keep a higher `--chroma-qm-min`
-     relative to `--qm-min`.
+It is thus recommended to keep a higher `--chroma-qm-min`
+relative to `--qm-min`.
 
 ### Luma Bias
 
@@ -413,6 +423,18 @@ it is recommended to up `--luminance-qp-bias` and `--crf` at the same time.
      with a PQ transfer (present in most UHD blu-rays).
      Use *luma-bias* exclusively on SDR and HDR HLG videos.
 
+### AC-Bias
+
+AC-bias configures the rate distortion strength to improve perceived quality 
+by attempting to preserve the visual energy distribution of high-frequency (AC)
+details and textures, at the possible expense of increased artefacting.
+The implementation is very x264-inspired, though it is its own thing.
+The default `--ac-bias` is `0.0`, with the highest allowed value being `8.0`.
+
+It is advised to keep it off at `CRF 30` and above, and gradually increase it
+towards `1.0` as you target higher fidelity. Above `1.0` can situationally
+increase fidelity.
+
 ### Sharpness
 
 The `--sharpness` parameter impacts the deblocking filter sharpness.
@@ -429,10 +451,10 @@ so it is recommended to proceed with caution and test on your content.
 Assuming a clean-ish 1080p source:
 
 ```bash
---preset 4 --enable-variance-boost 1 --tf-strength 1 --sharpness 1 --tile-columns 1 --crf 25 --film-grain 4 --luminance-qp-bias 25
+--preset 4 --enable-variance-boost 1 --tf-strength 1 --enable-kf-tf 0 --sharpness 1 --tile-columns 1 --crf 25 --luminance-qp-bias 15
 ```
 
-Again, remember to drop `--luminance-qp-bias 25` if your source has a PQ transfer.
+Again, remember to drop `--luminance-qp-bias 15` if your source has a PQ transfer.
 
 ## Fork-Specific Parameters
 
@@ -451,20 +473,14 @@ quality temporal consistency.
 QP scale compress strength closest equivalent in x26x encoders is a 
 combination of the ipratio & pbratio settings.
 
-### PSY-RD & SPY-RD
+### TX-BIAS
 
-Psy-rd configures the rate distortion strength to improve perceived quality 
-by attempting to preserve the visual energy distribution of high-frequency
-details and textures, at the possible expense of increased artefacting.
-The implementation is very x264-inspired at the moment.
-The default `--psy-rd` is 0.5, with the highest allowed value being 6.0. 
+Tx-bias configures psychovisually-oriented pathways that bias transforms decision
+towards sharpness and detail retention, at the possible expense of increased blocking
+and banding. The default `--tx-bias` is 0, with 3 being the most aggressive and 1-2
+being less aggressive.
 
-Spy-rd configures psychovisually-oriented pathways that bias towards sharpness
-and detail retention, at the possible expense of increased blocking and banding.
-The default `--spy-rd` is 0, with 1 being the most aggressive and 2 being less
-aggressive.
-
-Neither features are planned for mainline merging any time soon.
+Tx-bias was previously named `spy-rd` after a typo.
 
 ### Complex HVS
 
@@ -472,3 +488,36 @@ Neither features are planned for mainline merging any time soon.
 computational cost based on PSNR-HVS that is otherwise locked behind the placebo
 *preset -1*.
 
+### 4:4:4 support
+
+SVT-AV1-HDR added 4:4:4 support with AI assistance.
+
+### CDEF Scaling
+
+`--cdef-scaling` controls how strongly CDEF is applied to the output. Allowed range: 1 (0.06x) to 30 (2x), default = 16. Lower values make output sharper, at the expense of ringing artifacts. Higher values make output smoother, with fewer ringing artifacts.
+
+## About SVT-AV1-Essential/-Tritium
+
+[SVT-AV1-Essential](https://github.com/nekotrix/SVT-AV1-Essential/) is a fork with different goals than all previous forks:
+start from the SVT-AV1 base from scratch (rather than the SVT-AV1-PSY mess),
+and propose universally safe improvements and features. Most default settings
+mentioned in the sane list above are already set in SVT-AV1-Essential. Other
+features include: FFMS2 input support, WebM output support (with parameters
+printing), built-in zoning and scene change detection, and maybe most notably
+auto-FGS (a way to automatically estimate and reproduce film-grain from the
+source).
+
+[SVT-AV1-Tritum](https://github.com/Uranite/svt-av1-tritium) is a fork of
+SVT-AV1-HDR alongside all its default settings and logic, with backported
+SVT-AV1-Essential features.
+
+## About 5fish/SVT-AV1
+
+The [5fish fork](https://github.com/5fish/SVT-AV1) of SVT-AV1 is based on
+the frozen last version of SVT-AV1-PSY, handpicked improvements from future
+SVT-AV1 versions and forks, and developed features that benefit anime exclusively.
+
+Considering it is the target of this guide, it would be ideal to develop this
+section, possibly making it the focus instead of mainline SVT-AV1. However, that's
+a huge undertaking, so until then this shoutout will be it. Do not hesitate to
+check out the repository!
